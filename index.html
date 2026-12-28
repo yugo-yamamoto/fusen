@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffe066">
+<title>付箋</title>
+<!-- manifest はメモごとに違うため、app.js が後から追加する -->
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px; background: #f4f1e8; color: #222;
+         font-family: "Noto Sans JP", "Noto Sans CJK JP", "游ゴシック", "Yu Gothic", "Meiryo", sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  button, select { font: inherit; min-height: 44px; padding: 8px 14px; border: 1px solid #999;
+           border-radius: 8px; background: #fff; color: #222; }
+  button.primary { background: #2b5fc2; border-color: #2b5fc2; color: #fff; }
+  button:disabled { opacity: .45; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  .card { display: block; width: 100%; text-align: left; margin: 0 0 10px; padding: 14px;
+          border: 0; border-radius: 4px; box-shadow: 0 1px 4px #0003;
+          white-space: pre-wrap; overflow-wrap: anywhere; }
+  textarea { width: 100%; height: 34vh; padding: 14px; font: inherit; font-size: 18px; color: #222;
+             border: 0; border-radius: 4px; box-shadow: 0 1px 4px #0003; }
+  #icon { width: 72px; height: 72px; border-radius: 18px; }
+  #status { font-size: 14px; }
+  #log { height: 180px; overflow: auto; padding: 8px; background: #222; color: #dfd;
+         font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main id="list" hidden>
+  <h1>付箋(# 方式の検証)</h1>
+  <div id="cards"></div>
+  <button id="add" class="primary">メモを追加</button>
+</main>
+
+<main id="note" hidden>
+  <div class="row"><button id="back">← 一覧</button><span id="saved"></span></div>
+  <textarea id="body" aria-label="メモの本文"></textarea>
+  <div class="row"><img id="icon" alt="アイコンの見本"><span>アイコンの見本</span></div>
+  <div class="row">
+    <button id="install" class="primary" disabled>ホームに貼る</button>
+    <button id="reload">編集内容をアイコンに反映</button>
+  </div>
+  <p id="status">追加できるか確認中です。</p>
+  <div class="row">
+    <label for="mode">設定ファイルの渡し方</label>
+    <select id="mode">
+      <option value="sw">Service Worker</option>
+      <option value="blob">blob</option>
+    </select>
+  </div>
+</main>
+
+<section>
+  <div class="row"><strong>動作ログ</strong>
+    <button id="copy">ログをコピー</button><button id="clear">消去</button></div>
+  <div id="log"></div>
+</section>
+<script src="shared.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
