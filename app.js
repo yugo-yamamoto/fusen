@@ -161,13 +161,13 @@ async function render() {
   await flush();
   note = null;
   if (location.hash === '#trash') return showTrash();
-  const m = location.hash.match(/^#([np])\/([\w-]+)\/?$/);
+  const m = location.hash.match(/^#n\/([\w-]+)\/?$/);
   if (!m) return showList();
-  const n = await getNote(m[2]);
+  const n = await getNote(m[1]);
   if (!n || n.deletedAt) return showGone(n);
   note = n;
-  log(`表示: ${m[1] === 'n' ? 'メモ' : '貼る'} ${n.id.slice(0, 8)}`);
-  if (m[1] === 'n') showNote(); else showPaste();
+  log(`表示: メモ ${n.id.slice(0, 8)}`);
+  showNote();
 }
 
 async function showList() {
@@ -201,43 +201,53 @@ async function showList() {
   show('listView');
 }
 
+// この画面のまま Chrome の「ホーム画面に追加」を使うので、入力のたびに
+// アイコンの見本と manifest を今の内容に合わせておく
 function showNote() {
+  let linked = '';
   const refresh = () => {
     $('body').style.background = note.color;
     for (const b of $('colors').children) b.setAttribute('aria-pressed', b.dataset.color === note.color);
-    $('stale').hidden = !isStale(note);
+    // 入力中の欄は書き換えない
+    for (const [id, value] of [['iconText', iconTextOf(note)], ['label', labelOf(note)]]) {
+      if (document.activeElement !== $(id)) $(id).value = value;
+    }
+    const now = signature(note);
+    $('pinState').textContent = !note.pinned ? 'このメモをホームに貼れます'
+      : note.pinned === now ? 'ホームに貼ってあります'
+      : 'アイコンが古い内容です。消して貼り直してください';
+    $('pasted').hidden = note.pinned === now;
+    if (linked === now) return;
+    linked = now;
+    $('icon').src = drawIcon(note, 192, true);
+    $('iconName').textContent = labelOf(note);
     linkManifest(note, `#n/${note.id}`);
   };
+  const edited = () => { changed(); refresh(); };
   $('body').value = note.body;
   $('saved').textContent = '';
-  $('body').oninput = () => { note.body = $('body').value; changed(); };
-  $('body').onchange = refresh;
+  $('body').oninput = () => { note.body = $('body').value; edited(); };
+  $('iconText').oninput = () => { note.iconText = $('iconText').value; edited(); };
+  $('label').oninput = () => { note.label = $('label').value.trim(); edited(); };
+  $('label').onchange = refresh;
+  $('resetIcon').onclick = () => { delete note.iconText; delete note.label; edited(); };
+  $('pasted').onclick = () => {
+    note.pinned = signature(note);
+    log(`貼った: ${note.id.slice(0, 8)}`);
+    edited();
+  };
   $('colors').replaceChildren(...COLORS.map(([color, name]) => {
     const b = document.createElement('button');
     b.className = 'color';
     b.style.background = color;
     b.dataset.color = color;
     b.setAttribute('aria-label', name);
-    b.onclick = () => { note.color = color; changed(); refresh(); };
+    b.onclick = () => { note.color = color; edited(); };
     return b;
   }));
   refresh();
   show('noteView');
   if (!note.body) $('body').focus();
-}
-
-function showPaste() {
-  const refresh = () => {
-    $('icon').src = drawIcon(note, 192, true);
-    linkManifest(note, `#n/${note.id}`);
-  };
-  const fill = () => { $('iconText').value = iconTextOf(note); $('label').value = labelOf(note); refresh(); };
-  $('iconText').oninput = () => { note.iconText = $('iconText').value; changed(); refresh(); };
-  $('label').oninput = () => { note.label = $('label').value.trim(); changed(); refresh(); };
-  $('resetIcon').onclick = () => { delete note.iconText; delete note.label; changed(); fill(); };
-  $('oldStep').hidden = !note.pinned;
-  fill();
-  show('pasteView');
 }
 
 async function showTrash() {
@@ -288,8 +298,6 @@ async function restore(n) {
 }
 for (const b of document.querySelectorAll('.toList')) b.onclick = () => go('');
 $('openTrash').onclick = () => go('#trash');
-$('toPaste').onclick = () => go(`#p/${note.id}`);
-$('toNote').onclick = () => go(`#n/${note.id}`);
 $('add').onclick = async () => {
   const now = Date.now();
   const n = { id: crypto.randomUUID(), body: '', color: COLORS[0][0], createdAt: now, updatedAt: now };
@@ -305,13 +313,6 @@ $('delete').onclick = async () => {
   await flush();
   log(`ごみ箱へ: ${note.id.slice(0, 8)}`);
   go('');
-};
-$('pasted').onclick = async () => {
-  note.pinned = signature(note);
-  dirty = true;
-  await flush();
-  log(`貼った: ${note.id.slice(0, 8)}`);
-  go(`#n/${note.id}`);
 };
 
 $('export').onclick = async () => {
