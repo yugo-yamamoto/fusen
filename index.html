@@ -13,11 +13,10 @@
   body { margin: 0 auto; max-width: 640px; padding: 12px 16px 32px; background: #f4f1e8; color: #222;
          font-family: "Noto Sans JP", "Noto Sans CJK JP", "游ゴシック", "Yu Gothic", "Meiryo", sans-serif; }
   h1 { font-size: 20px; margin: 0; flex: 1; }
-  label { display: block; margin: 12px 0 6px; font-size: 14px; }
   button, input, textarea { font: inherit; color: #222; }
   button { min-height: 44px; padding: 8px 14px; border: 1px solid #999; border-radius: 8px; background: #fff; }
   button.primary { background: #2b5fc2; border-color: #2b5fc2; color: #fff; }
-  input[type=search], input[type=text] { width: 100%; min-height: 44px; padding: 8px 12px;
+  input[type=search] { width: 100%; min-height: 44px; padding: 8px 12px;
           border: 1px solid #999; border-radius: 8px; background: #fff; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -27,7 +26,6 @@
   .card .mark { font-size: 12px; margin-bottom: 4px; padding: 1px 6px; border-radius: 4px; background: #fff; align-self: start; flex: none; }
   textarea { width: 100%; padding: 14px; border: 0; border-radius: 4px; box-shadow: 0 1px 4px #0003; }
   #body { height: 42vh; font-size: 18px; line-height: 1.6; }
-  #iconText { height: 84px; border: 1px solid #999; border-radius: 8px; box-shadow: none; }
   .color { width: 44px; border-radius: 50%; padding: 0; }
   .color[aria-pressed=true] { outline: 3px solid #2b5fc2; outline-offset: 2px; }
   #home { display: flex; gap: 14px; align-items: center; }
@@ -74,14 +72,6 @@
       </div>
     </div>
     <button id="pasted" style="margin-top:10px">貼りました</button>
-    <details>
-      <summary>アイコンの文字と名前を変える</summary>
-      <label for="iconText">アイコンに出す文字(2文字×2行まで)</label>
-      <textarea id="iconText"></textarea>
-      <label for="label">アイコンの下の名前</label>
-      <input id="label" type="text" maxlength="20">
-      <button id="resetIcon" style="margin-top:12px">メモの内容に合わせる</button>
-    </details>
   </section>
 </main>
 

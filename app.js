@@ -79,11 +79,10 @@ async function flush() {
 }
 
 // ---- アイコン ----
-// iconText と label は、利用者が変えたときだけメモに保存する。未設定なら本文から作る
-const fitIcon = text => iconRows(text).map(r => r.join('')).join('\n');
-const iconTextOf = n => n.iconText ?? fitIcon(n.body);
-const labelOf = n => n.label || Array.from((n.body.split('\n').find(l => l.trim()) || '付箋').trim()).slice(0, 12).join('');
-const signature = n => JSON.stringify([fitIcon(iconTextOf(n)), labelOf(n), n.color]);
+// 文字と名前は、どちらも本文の先頭から作る
+const iconTextOf = n => iconRows(n.body).map(r => r.join('')).join('\n');
+const labelOf = n => Array.from((n.body.split('\n').find(l => l.trim()) || '付箋').trim()).slice(0, 12).join('');
+const signature = n => JSON.stringify([iconTextOf(n), labelOf(n), n.color]);
 const isStale = n => Boolean(n.pinned) && n.pinned !== signature(n);
 
 function iconRows(text) {
@@ -101,7 +100,7 @@ function drawIcon(n, size, maskable) {
   const g = canvas.getContext('2d');
   g.fillStyle = n.color;
   g.fillRect(0, 0, size, size);
-  const rows = iconRows(iconTextOf(n));
+  const rows = iconRows(n.body);
   const cols = Math.max(1, ...rows.map(r => r.length));
   const cell = size * (maskable ? 0.56 : 0.84) / Math.max(cols, rows.length);
   g.fillStyle = '#222';
@@ -208,10 +207,6 @@ function showNote() {
   const refresh = () => {
     $('body').style.background = note.color;
     for (const b of $('colors').children) b.setAttribute('aria-pressed', b.dataset.color === note.color);
-    // 入力中の欄は書き換えない
-    for (const [id, value] of [['iconText', iconTextOf(note)], ['label', labelOf(note)]]) {
-      if (document.activeElement !== $(id)) $(id).value = value;
-    }
     const now = signature(note);
     $('pinState').textContent = !note.pinned ? 'このメモをホームに貼れます'
       : note.pinned === now ? 'ホームに貼ってあります'
@@ -227,10 +222,6 @@ function showNote() {
   $('body').value = note.body;
   $('saved').textContent = '';
   $('body').oninput = () => { note.body = $('body').value; edited(); };
-  $('iconText').oninput = () => { note.iconText = $('iconText').value; edited(); };
-  $('label').oninput = () => { note.label = $('label').value.trim(); edited(); };
-  $('label').onchange = refresh;
-  $('resetIcon').onclick = () => { delete note.iconText; delete note.label; edited(); };
   $('pasted').onclick = () => {
     note.pinned = signature(note);
     log(`貼った: ${note.id.slice(0, 8)}`);
@@ -344,7 +335,7 @@ $('importFile').onchange = async () => {
     if (mine && mine.updatedAt >= n.updatedAt) continue;   // 端末側が新しければ残す
     const clean = { id: n.id, body: n.body, updatedAt: n.updatedAt, createdAt: Number(n.createdAt) || n.updatedAt,
       color: /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : COLORS[0][0] };
-    for (const k of ['iconText', 'label', 'pinned']) if (typeof n[k] === 'string') clean[k] = n[k];
+    if (typeof n.pinned === 'string') clean.pinned = n.pinned;
     if (Number.isFinite(n.deletedAt)) clean.deletedAt = n.deletedAt;
     await putNote(clean);
     count++;
