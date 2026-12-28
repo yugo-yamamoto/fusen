@@ -18,20 +18,16 @@
   button.primary { background: #2b5fc2; border-color: #2b5fc2; color: #fff; }
   input[type=search] { width: 100%; min-height: 44px; padding: 8px 12px;
           border: 1px solid #999; border-radius: 8px; background: #fff; }
+  h2 { font-size: 16px; margin: 28px 0 8px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .card { min-height: 110px; max-height: 190px; overflow: hidden; text-align: left; padding: 12px; border: 0;
           border-radius: 4px; box-shadow: 0 1px 4px #0003; display: flex; flex-direction: column; }
   .card .text { white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; }
-  .card .mark { font-size: 12px; margin-bottom: 4px; padding: 1px 6px; border-radius: 4px; background: #fff; align-self: start; flex: none; }
   textarea { width: 100%; padding: 14px; border: 0; border-radius: 4px; box-shadow: 0 1px 4px #0003; }
-  #body { height: 42vh; font-size: 18px; line-height: 1.6; }
+  #body { height: 60vh; font-size: 18px; line-height: 1.6; }
   .color { width: 44px; border-radius: 50%; padding: 0; }
   .color[aria-pressed=true] { outline: 3px solid #2b5fc2; outline-offset: 2px; }
-  #home { display: flex; gap: 14px; align-items: center; }
-  #preview { width: 72px; flex: none; text-align: center; font-size: 12px; }
-  #icon { display: block; width: 60px; height: 60px; margin: 0 auto 4px; border-radius: 16px; border: 1px solid #0002; }
-  #iconName { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .notice { padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid #999; }
   .sub { font-size: 14px; color: #555; }
   li { margin: 6px 0; }
@@ -56,6 +52,13 @@
     <input id="importFile" type="file" accept=".json,application/json" hidden>
   </div>
   <p class="sub">メモはこの端末のChromeの中だけに保存されます。Chromeのサイトデータを消すとメモも消えるので、ときどき書き出してください。</p>
+  <h2>メモをホーム画面に貼るには</h2>
+  <ol>
+    <li>貼りたいメモを開く</li>
+    <li>Chromeの右上の「︙」を押す</li>
+    <li>「ホーム画面に追加」→「ショートカット」を選び、「追加」を押す</li>
+  </ol>
+  <p class="sub">メモを書き換えても、貼ったアイコンの文字は変わりません。変えたいときは、アイコンを消して貼り直してください。</p>
 </main>
 
 <main id="noteView" hidden>
@@ -63,16 +66,6 @@
     <button id="delete">削除</button></div>
   <textarea id="body" aria-label="メモの本文" placeholder="メモを書く"></textarea>
   <div id="colors" class="row" role="group" aria-label="付箋の色"></div>
-  <section class="notice">
-    <div id="home">
-      <div id="preview"><img id="icon" alt="アイコンの見本"><span id="iconName"></span></div>
-      <div>
-        <strong id="pinState"></strong>
-        <p class="sub" style="margin:4px 0 0">Chromeの「︙」→「ホーム画面に追加」→「ショートカット」</p>
-      </div>
-    </div>
-    <button id="pasted" style="margin-top:10px">貼りました</button>
-  </section>
 </main>
 
 <main id="trashView" hidden>

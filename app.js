@@ -83,7 +83,6 @@ async function flush() {
 const iconTextOf = n => iconRows(n.body).map(r => r.join('')).join('\n');
 const labelOf = n => Array.from((n.body.split('\n').find(l => l.trim()) || '付箋').trim()).slice(0, 12).join('');
 const signature = n => JSON.stringify([iconTextOf(n), labelOf(n), n.color]);
-const isStale = n => Boolean(n.pinned) && n.pinned !== signature(n);
 
 function iconRows(text) {
   const rows = [];
@@ -179,12 +178,6 @@ async function showList() {
       const card = document.createElement('button');
       card.className = 'card';
       card.style.background = n.color;
-      if (isStale(n)) {
-        const mark = document.createElement('span');
-        mark.className = 'mark';
-        mark.textContent = 'アイコンが古い';
-        card.append(mark);
-      }
       const text = document.createElement('span');
       text.className = 'text';
       text.textContent = n.body || '空のメモ';
@@ -201,32 +194,21 @@ async function showList() {
 }
 
 // この画面のまま Chrome の「ホーム画面に追加」を使うので、入力のたびに
-// アイコンの見本と manifest を今の内容に合わせておく
+// manifest を今の内容に合わせておく
 function showNote() {
   let linked = '';
   const refresh = () => {
     $('body').style.background = note.color;
     for (const b of $('colors').children) b.setAttribute('aria-pressed', b.dataset.color === note.color);
     const now = signature(note);
-    $('pinState').textContent = !note.pinned ? 'このメモをホームに貼れます'
-      : note.pinned === now ? 'ホームに貼ってあります'
-      : 'アイコンが古い内容です。消して貼り直してください';
-    $('pasted').hidden = note.pinned === now;
     if (linked === now) return;
     linked = now;
-    $('icon').src = drawIcon(note, 192, true);
-    $('iconName').textContent = labelOf(note);
     linkManifest(note, `#n/${note.id}`);
   };
   const edited = () => { changed(); refresh(); };
   $('body').value = note.body;
   $('saved').textContent = '';
   $('body').oninput = () => { note.body = $('body').value; edited(); };
-  $('pasted').onclick = () => {
-    note.pinned = signature(note);
-    log(`貼った: ${note.id.slice(0, 8)}`);
-    edited();
-  };
   $('colors').replaceChildren(...COLORS.map(([color, name]) => {
     const b = document.createElement('button');
     b.className = 'color';
@@ -307,7 +289,7 @@ $('delete').onclick = async () => {
 };
 
 $('export').onclick = async () => {
-  const notes = (await getNotes()).map(({ icons, ...n }) => n);
+  const notes = (await getNotes()).map(({ icons, iconText, label, pinned, ...n }) => n);
   const blob = new Blob([JSON.stringify({ app: 'fusen', version: 1, notes }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -335,7 +317,6 @@ $('importFile').onchange = async () => {
     if (mine && mine.updatedAt >= n.updatedAt) continue;   // 端末側が新しければ残す
     const clean = { id: n.id, body: n.body, updatedAt: n.updatedAt, createdAt: Number(n.createdAt) || n.updatedAt,
       color: /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : COLORS[0][0] };
-    if (typeof n.pinned === 'string') clean.pinned = n.pinned;
     if (Number.isFinite(n.deletedAt)) clean.deletedAt = n.deletedAt;
     await putNote(clean);
     count++;
