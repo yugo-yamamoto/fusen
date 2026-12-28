@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 const BASE = new URL('./', location.href.split('#')[0]).href;
 const COLORS = [['#ffe066', '黄'], ['#a5d8ff', '青'], ['#b2f2bb', '緑'], ['#ffc9c9', '赤'], ['#e5dbff', '紫'], ['#ffffff', '白']];
 const LOG_KEY = 'fusen-log';
+const ICON_SIZE = 2;   // アイコンに出す文字数(縦横とも)
 const ID = /^[\w-]{1,64}$/;
 
 let note = null;      // 表示中のメモ
@@ -79,18 +80,19 @@ async function flush() {
 
 // ---- アイコン ----
 // iconText と label は、利用者が変えたときだけメモに保存する。未設定なら本文から作る
-const iconTextOf = n => n.iconText ?? iconRows(n.body).map(r => r.join('')).join('\n');
+const fitIcon = text => iconRows(text).map(r => r.join('')).join('\n');
+const iconTextOf = n => n.iconText ?? fitIcon(n.body);
 const labelOf = n => n.label || Array.from((n.body.split('\n').find(l => l.trim()) || '付箋').trim()).slice(0, 12).join('');
-const signature = n => JSON.stringify([iconTextOf(n), labelOf(n), n.color]);
+const signature = n => JSON.stringify([fitIcon(iconTextOf(n)), labelOf(n), n.color]);
 const isStale = n => Boolean(n.pinned) && n.pinned !== signature(n);
 
 function iconRows(text) {
   const rows = [];
   for (const line of text.split('\n')) {
     const chars = Array.from(line.trim());
-    for (let i = 0; i < chars.length; i += 3) rows.push(chars.slice(i, i + 3));
+    for (let i = 0; i < chars.length; i += ICON_SIZE) rows.push(chars.slice(i, i + ICON_SIZE));
   }
-  return rows.slice(0, 3);
+  return rows.slice(0, ICON_SIZE);
 }
 // maskable は円形に切り抜かれても文字が欠けないよう、文字の範囲を狭くする
 function drawIcon(n, size, maskable) {
