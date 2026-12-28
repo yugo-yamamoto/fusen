@@ -3,62 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffe066">
+<meta name="theme-color" content="#f4f1e8">
 <title>付箋</title>
-<!-- manifest はメモごとに違うため、app.js が後から追加する -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%23ffe066' d='M0 0h8v8H0z'/%3E%3C/svg%3E">
+<!-- manifest はメモごとに違うため、app.js が画面に合わせて差し替える -->
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; padding: 16px; background: #f4f1e8; color: #222;
+  body { margin: 0 auto; max-width: 640px; padding: 12px 16px 32px; background: #f4f1e8; color: #222;
          font-family: "Noto Sans JP", "Noto Sans CJK JP", "游ゴシック", "Yu Gothic", "Meiryo", sans-serif; }
-  h1 { font-size: 20px; margin: 0 0 12px; }
-  button, select { font: inherit; min-height: 44px; padding: 8px 14px; border: 1px solid #999;
-           border-radius: 8px; background: #fff; color: #222; }
+  h1 { font-size: 20px; margin: 0; flex: 1; }
+  h2 { font-size: 17px; margin: 20px 0 8px; }
+  button, input, textarea { font: inherit; color: #222; }
+  button { min-height: 44px; padding: 8px 14px; border: 1px solid #999; border-radius: 8px; background: #fff; }
   button.primary { background: #2b5fc2; border-color: #2b5fc2; color: #fff; }
-  button:disabled { opacity: .45; }
+  input[type=search], input[type=text] { width: 100%; min-height: 44px; padding: 8px 12px;
+          border: 1px solid #999; border-radius: 8px; background: #fff; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
-  .card { display: block; width: 100%; text-align: left; margin: 0 0 10px; padding: 14px;
-          border: 0; border-radius: 4px; box-shadow: 0 1px 4px #0003;
-          white-space: pre-wrap; overflow-wrap: anywhere; }
-  textarea { width: 100%; height: 34vh; padding: 14px; font: inherit; font-size: 18px; color: #222;
-             border: 0; border-radius: 4px; box-shadow: 0 1px 4px #0003; }
-  #icon { width: 72px; height: 72px; border-radius: 18px; }
-  #status { font-size: 14px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { min-height: 110px; max-height: 190px; overflow: hidden; text-align: left; padding: 12px; border: 0;
+          border-radius: 4px; box-shadow: 0 1px 4px #0003; display: flex; flex-direction: column; }
+  .card .text { white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; }
+  .card .mark { font-size: 12px; margin-bottom: 4px; padding: 1px 6px; border-radius: 4px; background: #fff; align-self: start; flex: none; }
+  textarea { width: 100%; padding: 14px; border: 0; border-radius: 4px; box-shadow: 0 1px 4px #0003; }
+  #body { height: 46vh; font-size: 18px; line-height: 1.6; }
+  #iconText { height: 112px; }
+  .color { width: 44px; border-radius: 50%; padding: 0; }
+  .color[aria-pressed=true] { outline: 3px solid #2b5fc2; outline-offset: 2px; }
+  #icon { width: 80px; height: 80px; border-radius: 20px; }
+  .notice { padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid #999; }
+  .sub { font-size: 14px; color: #555; }
+  li { margin: 6px 0; }
+  footer { margin-top: 32px; }
+  summary { min-height: 44px; padding: 10px 0; }
   #log { height: 180px; overflow: auto; padding: 8px; background: #222; color: #dfd;
          font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
-<main id="list" hidden>
-  <h1>付箋(# 方式の検証)</h1>
-  <div id="cards"></div>
-  <button id="add" class="primary">メモを追加</button>
+<p id="update" class="notice" hidden>新しい版があります。<button id="updateNow">更新する</button></p>
+
+<main id="listView" hidden>
+  <div class="row"><h1>付箋</h1><button id="add" class="primary">メモを追加</button></div>
+  <input id="search" type="search" placeholder="検索" aria-label="メモを検索">
+  <p id="empty" class="sub" hidden></p>
+  <div id="cards" class="grid" style="margin-top:12px"></div>
+  <div class="row" style="margin-top:28px">
+    <button id="openTrash">ごみ箱</button>
+    <button id="export">書き出し</button>
+    <button id="import">読み込み</button>
+    <input id="importFile" type="file" accept=".json,application/json" hidden>
+  </div>
+  <p class="sub">メモはこの端末のChromeの中だけに保存されます。Chromeのサイトデータを消すとメモも消えるので、ときどき書き出してください。</p>
 </main>
 
-<main id="note" hidden>
-  <div class="row"><button id="back">← 一覧</button><span id="saved"></span></div>
-  <textarea id="body" aria-label="メモの本文"></textarea>
-  <div class="row"><img id="icon" alt="アイコンの見本"><span>アイコンの見本</span></div>
-  <div class="row">
-    <button id="install" class="primary" disabled>ホームに貼る</button>
-    <button id="reload">編集内容をアイコンに反映</button>
-  </div>
-  <p id="status">追加できるか確認中です。</p>
-  <div class="row">
-    <label for="mode">設定ファイルの渡し方</label>
-    <select id="mode">
-      <option value="sw">Service Worker</option>
-      <option value="blob">blob</option>
-    </select>
-  </div>
+<main id="noteView" hidden>
+  <div class="row"><button class="toList">← 一覧</button><span id="saved" class="sub" style="flex:1"></span>
+    <button id="delete">削除</button></div>
+  <textarea id="body" aria-label="メモの本文" placeholder="メモを書く"></textarea>
+  <div id="colors" class="row" role="group" aria-label="付箋の色"></div>
+  <p id="stale" class="notice" hidden>ホームのアイコンは古い内容のままです。貼り直すと新しくなります。</p>
+  <button id="toPaste" class="primary">ホームに貼る</button>
 </main>
 
-<section>
-  <div class="row"><strong>動作ログ</strong>
-    <button id="copy">ログをコピー</button><button id="clear">消去</button></div>
-  <div id="log"></div>
-</section>
-<script src="shared.js"></script>
+<main id="pasteView" hidden>
+  <div class="row"><button id="toNote">← メモ</button><h1>ホームに貼る</h1></div>
+  <div class="row"><img id="icon" alt="アイコンの見本"><span class="sub">アイコンの見本</span></div>
+  <h2><label for="iconText">アイコンに出す文字(3文字×3行まで)</label></h2>
+  <textarea id="iconText"></textarea>
+  <h2><label for="label">アイコンの下の名前</label></h2>
+  <input id="label" type="text" maxlength="20">
+  <button id="resetIcon" style="margin-top:12px">メモの内容に合わせる</button>
+  <h2>貼り方</h2>
+  <ol>
+    <li id="oldStep" hidden>ホーム画面にある古いアイコンを削除する</li>
+    <li>Chromeの右上のメニュー「︙」を開く</li>
+    <li>「ホーム画面に追加」を押す</li>
+    <li>選択肢が出たら「ショートカットを作成」を選ぶ</li>
+    <li>「追加」を押す</li>
+  </ol>
+  <button id="pasted" class="primary">貼りました</button>
+  <p class="sub">押しておくと、後でメモを変えたときに「アイコンが古い」とお知らせします。</p>
+</main>
+
+<main id="trashView" hidden>
+  <div class="row"><button class="toList">← 一覧</button><h1>ごみ箱</h1></div>
+  <p id="trashEmpty" class="sub" hidden>ごみ箱は空です。</p>
+  <div id="trashItems"></div>
+</main>
+
+<main id="goneView" hidden>
+  <div class="row"><button class="toList">← 一覧</button></div>
+  <p id="goneText" class="notice"></p>
+  <button id="restore" class="primary">元に戻す</button>
+</main>
+
+<footer>
+  <details><summary>動作ログ</summary>
+    <div class="row"><button id="copy">ログをコピー</button><button id="clear">消去</button></div>
+    <div id="log"></div>
+  </details>
+</footer>
 <script src="app.js"></script>
 </body>
 </html>
