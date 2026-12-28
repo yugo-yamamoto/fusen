@@ -1,6 +1,9 @@
 const $ = id => document.getElementById(id);
 const BASE = new URL('./', location.href.split('#')[0]).href;
 const COLORS = [['#ffe066', '黄'], ['#a5d8ff', '青'], ['#b2f2bb', '緑'], ['#ffc9c9', '赤'], ['#e5dbff', '紫'], ['#ffffff', '白']];
+const SIZES = [14, 16, 18, 22, 26, 32, 40];   // 本文の文字の大きさ(px)
+const DEFAULT_SIZE = 18;
+const SIZE_KEY = 'fusen-size';   // 最後に選んだ大きさ。新しいメモに使う
 const LOG_KEY = 'fusen-log';
 const ICON_SIZE = 2;   // アイコンに出す文字数(縦横とも)
 const ID = /^[\w-]{1,64}$/;
@@ -145,6 +148,7 @@ function linkManifest(n, hash) {
 }
 
 // ---- 画面 ----
+const sizeOf = n => SIZES.includes(n.size) ? n.size : DEFAULT_SIZE;
 const go = hash => { location.hash = hash; };
 function show(view) {
   for (const v of document.querySelectorAll('main')) v.hidden = v.id !== view;
@@ -200,6 +204,11 @@ function showNote() {
   const refresh = () => {
     $('body').style.background = note.color;
     for (const b of $('colors').children) b.setAttribute('aria-pressed', b.dataset.color === note.color);
+    const size = sizeOf(note);
+    $('body').style.fontSize = `${size}px`;
+    $('size').textContent = size;
+    $('smaller').disabled = size === SIZES[0];
+    $('larger').disabled = size === SIZES.at(-1);
     const now = signature(note);
     if (linked === now) return;
     linked = now;
@@ -209,6 +218,13 @@ function showNote() {
   $('body').value = note.body;
   $('saved').textContent = '';
   $('body').oninput = () => { note.body = $('body').value; edited(); };
+  const resize = step => {
+    note.size = SIZES[SIZES.indexOf(sizeOf(note)) + step] ?? sizeOf(note);
+    localStorage.setItem(SIZE_KEY, note.size);
+    edited();
+  };
+  $('smaller').onclick = () => resize(-1);
+  $('larger').onclick = () => resize(1);
   $('colors').replaceChildren(...COLORS.map(([color, name]) => {
     const b = document.createElement('button');
     b.className = 'color';
@@ -273,7 +289,7 @@ for (const b of document.querySelectorAll('.toList')) b.onclick = () => go('');
 $('openTrash').onclick = () => go('#trash');
 $('add').onclick = async () => {
   const now = Date.now();
-  const n = { id: crypto.randomUUID(), body: '', color: COLORS[0][0], createdAt: now, updatedAt: now };
+  const n = { id: crypto.randomUUID(), body: '', color: COLORS[0][0], size: Number(localStorage.getItem(SIZE_KEY)) || DEFAULT_SIZE, createdAt: now, updatedAt: now };
   await putNote(n);
   if (navigator.storage?.persist) {
     navigator.storage.persist().then(ok => log(`永続保存: ${ok ? '許可' : '未許可'}`));
@@ -317,6 +333,7 @@ $('importFile').onchange = async () => {
     if (mine && mine.updatedAt >= n.updatedAt) continue;   // 端末側が新しければ残す
     const clean = { id: n.id, body: n.body, updatedAt: n.updatedAt, createdAt: Number(n.createdAt) || n.updatedAt,
       color: /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : COLORS[0][0] };
+    if (SIZES.includes(n.size)) clean.size = n.size;
     if (Number.isFinite(n.deletedAt)) clean.deletedAt = n.deletedAt;
     await putNote(clean);
     count++;

@@ -25,7 +25,9 @@
           border-radius: 4px; box-shadow: 0 1px 4px #0003; display: flex; flex-direction: column; }
   .card .text { white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; }
   textarea { width: 100%; padding: 14px; border: 0; border-radius: 4px; box-shadow: 0 1px 4px #0003; }
-  #body { height: 60vh; font-size: 18px; line-height: 1.6; }
+  #body { height: 54vh; font-size: 18px; line-height: 1.6; }
+  button:disabled { opacity: .4; }
+  #size { min-width: 2em; text-align: center; }
   .color { width: 44px; border-radius: 50%; padding: 0; }
   .color[aria-pressed=true] { outline: 3px solid #2b5fc2; outline-offset: 2px; }
   .notice { padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid #999; }
@@ -66,6 +68,12 @@
     <button id="delete">削除</button></div>
   <textarea id="body" aria-label="メモの本文" placeholder="メモを書く"></textarea>
   <div id="colors" class="row" role="group" aria-label="付箋の色"></div>
+  <div class="row" role="group" aria-label="文字の大きさ">
+    <span>文字の大きさ</span>
+    <button id="smaller" aria-label="文字を小さく">－</button>
+    <span id="size" aria-live="polite"></span>
+    <button id="larger" aria-label="文字を大きく">＋</button>
+  </div>
 </main>
 
 <main id="trashView" hidden>
