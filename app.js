@@ -6,7 +6,6 @@ const DEFAULT_SIZE = 18;
 const SIZE_KEY = 'fusen-size';   // 最後に選んだ大きさ。新しいメモに使う
 const LOG_KEY = 'fusen-log';
 const ICON_SIZE = 2;   // アイコンに出す文字数(縦横とも)
-const ID = /^[\w-]{1,64}$/;
 
 let note = null;      // 表示中のメモ
 let dirty = false;    // 未保存の変更があるか
@@ -344,45 +343,6 @@ $('delete').onclick = async () => {
   await flush();
   log(`ごみ箱へ: ${note.id.slice(0, 8)}`);
   go('');
-};
-
-$('export').onclick = async () => {
-  const notes = (await getNotes()).map(({ icons, iconText, label, pinned, ...n }) => n);
-  const blob = new Blob([JSON.stringify({ app: 'fusen', version: 1, notes }, null, 1)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  const d = new Date();
-  a.download = `fusen-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  log(`書き出し: ${notes.length}件`);
-};
-$('import').onclick = () => $('importFile').click();
-$('importFile').onchange = async () => {
-  const file = $('importFile').files[0];
-  $('importFile').value = '';
-  if (!file) return;
-  let data = null;
-  try { data = JSON.parse(await file.text()); } catch (e) { log(`読み込み失敗: ${e.message}`); }
-  if (data?.app !== 'fusen' || !Array.isArray(data.notes)) {
-    alert('付箋から書き出したファイルではないようです。');
-    return;
-  }
-  let count = 0;
-  for (const n of data.notes) {
-    if (!n || !ID.test(n.id) || typeof n.body !== 'string' || !Number.isFinite(n.updatedAt)) continue;
-    const mine = await getNote(n.id);
-    if (mine && mine.updatedAt >= n.updatedAt) continue;   // 端末側が新しければ残す
-    const clean = { id: n.id, body: n.body, updatedAt: n.updatedAt, createdAt: Number(n.createdAt) || n.updatedAt,
-      color: /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : COLORS[0][0] };
-    if (SIZES.includes(n.size)) clean.size = n.size;
-    if (Number.isFinite(n.deletedAt)) clean.deletedAt = n.deletedAt;
-    await putNote(clean);
-    count++;
-  }
-  log(`読み込み: ${count}件`);
-  alert(`${count}件を読み込みました。`);
-  route();
 };
 
 // ---- 起動 ----
