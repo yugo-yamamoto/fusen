@@ -4,35 +4,12 @@ const COLORS = [['#ffe066', '黄'], ['#a5d8ff', '青'], ['#b2f2bb', '緑'], ['#f
 const SIZES = [14, 16, 18, 22, 26, 32, 40, 48, 56, 64, 80];   // 本文の文字の大きさ(px)
 const DEFAULT_SIZE = 18;
 const SIZE_KEY = 'fusen-size';   // 最後に選んだ大きさ。新しいメモに使う
-const LOG_KEY = 'fusen-log';
 const ICON_SIZE = 2;   // アイコンに出す文字数(縦横とも)
 
 let note = null;      // 表示中のメモ
 let dirty = false;    // 未保存の変更があるか
 let saveTimer = 0;
 let manifestUrl = '';
-
-// ---- ログ。人に渡すことがあるので、メモの内容は書かない ----
-function log(message) {
-  const line = `${new Date().toLocaleString('ja-JP')} ${message}`;
-  const lines = ((localStorage.getItem(LOG_KEY) || '') + line + '\n').split('\n').slice(-300);
-  localStorage.setItem(LOG_KEY, lines.join('\n'));
-  showLog();
-}
-function showLog() {
-  $('log').textContent = localStorage.getItem(LOG_KEY) || '';
-  $('log').scrollTop = $('log').scrollHeight;
-}
-$('copy').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($('log').textContent);
-    $('copy').textContent = 'コピーしました';
-    setTimeout(() => { $('copy').textContent = 'ログをコピー'; }, 1500);
-  } catch (e) { log(`コピー失敗: ${e.message}`); }
-};
-$('clear').onclick = () => { localStorage.removeItem(LOG_KEY); showLog(); };
-addEventListener('error', e => log(`エラー: ${e.message}`));
-addEventListener('unhandledrejection', e => log(`エラー: ${(e.reason && e.reason.message) || e.reason}`));
 
 // ---- 保存(IndexedDB) ----
 function openDb() {
@@ -76,7 +53,7 @@ async function flush() {
   } catch (e) {
     dirty = true;
     $('saved').textContent = '保存できませんでした';
-    log(`保存失敗: ${e.message}`);
+    console.error(e);
   }
 }
 
@@ -155,7 +132,7 @@ function show(view) {
 
 let routing = Promise.resolve();
 function route() {
-  routing = routing.then(render).catch(e => log(`エラー: ${e.message}`));
+  routing = routing.then(render).catch(e => console.error(e));
   return routing;
 }
 async function render() {
@@ -168,7 +145,6 @@ async function render() {
   const n = await getNote(m[1]);
   if (!n || n.deletedAt) return showGone(n);
   note = n;
-  log(`表示: メモ ${n.id.slice(0, 8)}`);
   showNote();
 }
 
@@ -251,7 +227,6 @@ async function showTrash() {
     del.onclick = async () => {
       if (!confirm('このメモを完全に削除します。元に戻せません。')) return;
       await removeNote(n.id);
-      log(`完全に削除: ${n.id.slice(0, 8)}`);
       route();
     };
     row.append(back, del);
@@ -263,7 +238,6 @@ async function showTrash() {
 }
 
 function showGone(n) {
-  log(n ? '削除済みのメモを開いた' : 'メモが見つからない');
   $('goneText').textContent = n
     ? 'このメモは削除済みです。'
     : 'このメモは端末内に見つかりません。完全に削除されたか、Chromeのサイトデータが消去された可能性があります。';
@@ -292,12 +266,11 @@ async function openStage() {
     await $('stage').requestFullscreen({ navigationUI: 'hide' });
     // 端末の自動回転がオフでも横向きにする。全画面でないと使えない
     await screen.orientation.lock('landscape');
-    log(`最大化: ${screen.orientation.type}`);
-  } catch (e) { log(`全画面または横向きにできない: ${e.message}`); }
+  } catch (e) { console.warn(e); }
   try {
     const lock = await navigator.wakeLock.request('screen');
     if ($('stage').hidden) lock.release(); else wakeLock = lock;
-  } catch (e) { log(`画面の消灯を防げない: ${e.message}`); }
+  } catch (e) { console.warn(e); }
 }
 function closeStage() {
   if ($('stage').hidden) return;
@@ -317,7 +290,6 @@ async function restore(n) {
   delete n.deletedAt;
   n.updatedAt = Date.now();
   await putNote(n);
-  log(`元に戻した: ${n.id.slice(0, 8)}`);
 }
 for (const b of document.querySelectorAll('.toList')) b.onclick = () => go('');
 $('openTrash').onclick = () => go('#trash');
@@ -326,7 +298,7 @@ $('add').onclick = async () => {
   const n = { id: crypto.randomUUID(), body: '', color: COLORS[0][0], size: Number(localStorage.getItem(SIZE_KEY)) || DEFAULT_SIZE, createdAt: now, updatedAt: now };
   await putNote(n);
   if (navigator.storage?.persist) {
-    navigator.storage.persist().then(ok => log(`永続保存: ${ok ? '許可' : '未許可'}`));
+    navigator.storage.persist();   // 空き容量が減っても消されにくくする
   }
   go(`#n/${n.id}`);
 };
@@ -334,7 +306,6 @@ $('delete').onclick = async () => {
   note.deletedAt = Date.now();
   dirty = true;
   await flush();
-  log(`ごみ箱へ: ${note.id.slice(0, 8)}`);
   go('');
 };
 
@@ -358,7 +329,6 @@ async function startServiceWorker() {
 }
 $('updateNow').onclick = async () => { await flush(); location.reload(); };
 
-showLog();
-log(`--- 起動 ${matchMedia('(display-mode: standalone)').matches ? 'アプリ' : 'ブラウザ'} ${navigator.userAgent}`);
+localStorage.removeItem('fusen-log');   // 以前の版が残したログを消す
 route();
-startServiceWorker().catch(e => log(`Service Worker失敗: ${e.message}`));
+startServiceWorker().catch(e => console.error(e));

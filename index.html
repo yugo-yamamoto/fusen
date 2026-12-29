@@ -36,10 +36,6 @@
   #stageText { margin: auto; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; word-break: auto-phrase; }
   #stageClose { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); transition: opacity .2s; }
   #stage:not(.controls) #stageClose { opacity: 0; pointer-events: none; }
-  footer { margin-top: 32px; }
-  summary { min-height: 44px; padding: 10px 0; }
-  #log { height: 180px; overflow: auto; padding: 8px; background: #222; color: #dfd;
-         font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -92,12 +88,6 @@
   <button id="stageClose">閉じる</button>
 </div>
 
-<footer>
-  <details><summary>動作ログ</summary>
-    <div class="row"><button id="copy">ログをコピー</button><button id="clear">消去</button></div>
-    <div id="log"></div>
-  </details>
-</footer>
 <script src="app.js"></script>
 </body>
 </html>
