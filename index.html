@@ -13,11 +13,9 @@
   body { margin: 0 auto; max-width: 640px; padding: 12px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); background: #f4f1e8; color: #222;
          font-family: "Noto Sans JP", "Noto Sans CJK JP", "游ゴシック", "Yu Gothic", "Meiryo", sans-serif; }
   h1 { font-size: 20px; margin: 0; flex: 1; }
-  button, input, textarea { font: inherit; color: #222; }
+  button, textarea { font: inherit; color: #222; }
   button { min-height: 44px; padding: 8px 14px; border: 1px solid #999; border-radius: 8px; background: #fff; }
   button.primary { background: #2b5fc2; border-color: #2b5fc2; color: #fff; }
-  input[type=search] { width: 100%; min-height: 44px; padding: 8px 12px;
-          border: 1px solid #999; border-radius: 8px; background: #fff; }
   h2 { font-size: 16px; margin: 28px 0 8px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -49,8 +47,7 @@
 
 <main id="listView" hidden>
   <div class="row"><h1>付箋</h1><button id="add" class="primary">メモを追加</button></div>
-  <input id="search" type="search" placeholder="検索" aria-label="メモを検索">
-  <p id="empty" class="sub" hidden></p>
+  <p id="empty" class="sub" hidden>メモはまだありません。</p>
   <div id="cards" class="grid" style="margin-top:12px"></div>
   <div class="row" style="margin-top:28px">
     <button id="openTrash">ごみ箱</button>

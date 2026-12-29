@@ -175,25 +175,18 @@ async function render() {
 async function showList() {
   linkManifest({ body: '付箋', color: COLORS[0][0] }, '');
   const notes = (await getNotes()).filter(n => !n.deletedAt).sort((a, b) => b.updatedAt - a.updatedAt);
-  const draw = () => {
-    const q = $('search').value.trim().toLowerCase();
-    const hits = notes.filter(n => n.body.toLowerCase().includes(q));
-    $('cards').replaceChildren(...hits.map(n => {
-      const card = document.createElement('button');
-      card.className = 'card';
-      card.style.background = n.color;
-      const text = document.createElement('span');
-      text.className = 'text';
-      text.textContent = n.body || '空のメモ';
-      card.append(text);
-      card.onclick = () => go(`#n/${n.id}`);
-      return card;
-    }));
-    $('empty').hidden = hits.length > 0;
-    $('empty').textContent = q ? '見つかりませんでした。' : 'メモはまだありません。';
-  };
-  $('search').oninput = draw;
-  draw();
+  $('cards').replaceChildren(...notes.map(n => {
+    const card = document.createElement('button');
+    card.className = 'card';
+    card.style.background = n.color;
+    const text = document.createElement('span');
+    text.className = 'text';
+    text.textContent = n.body || '空のメモ';
+    card.append(text);
+    card.onclick = () => go(`#n/${n.id}`);
+    return card;
+  }));
+  $('empty').hidden = notes.length > 0;
   show('listView');
 }
 
