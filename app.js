@@ -284,20 +284,6 @@ function showGone(n) {
 let wakeLock = null;
 let controlsTimer = 0;
 
-// 画面に収まる最大の文字の大きさを探す。長くて収まらないときは最小の大きさでスクロールさせる
-function fitStage() {
-  if ($('stage').hidden) return;
-  const stage = $('stage');
-  let low = 20;
-  let high = 400;
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    $('stageText').style.fontSize = `${mid}px`;
-    if (stage.scrollHeight <= stage.clientHeight && stage.scrollWidth <= stage.clientWidth) low = mid;
-    else high = mid - 1;
-  }
-  $('stageText').style.fontSize = `${low}px`;
-}
 function showControls() {
   $('stage').classList.add('controls');
   clearTimeout(controlsTimer);
@@ -306,9 +292,9 @@ function showControls() {
 async function openStage() {
   flush();
   $('stageText').textContent = note.body.trim();
+  $('stageText').style.fontSize = `${sizeOf(note)}px`;
   $('stage').style.background = note.color;
   $('stage').hidden = false;
-  fitStage();
   showControls();
   try {
     await $('stage').requestFullscreen({ navigationUI: 'hide' });
@@ -333,7 +319,6 @@ $('stage').onclick = showControls;
 $('stageClose').onclick = e => { e.stopPropagation(); closeStage(); };
 // 端末の「戻る」で全画面が終わったとき
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) closeStage(); });
-addEventListener('resize', fitStage);
 
 // ---- 操作 ----
 async function restore(n) {
