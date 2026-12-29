@@ -45,10 +45,7 @@
   <div class="row"><h1>付箋</h1><button id="add" class="primary">メモを追加</button></div>
   <p id="empty" class="sub" hidden>メモはまだありません。</p>
   <div id="cards" class="grid" style="margin-top:12px"></div>
-  <div class="row" style="margin-top:28px">
-    <button id="openTrash">ごみ箱</button>
-  </div>
-  <p class="sub">メモはこの端末のChromeの中だけに保存されます。Chromeのサイトデータを消すとメモも消えます。</p>
+  <p class="sub" style="margin-top:28px">メモはこの端末のChromeの中だけに保存されます。Chromeのサイトデータを消すとメモも消えます。</p>
   <h2>メモをホーム画面に貼るには</h2>
   <ol>
     <li>貼りたいメモを開く</li>
@@ -71,16 +68,9 @@
   </div>
 </main>
 
-<main id="trashView" hidden>
-  <div class="row"><button class="toList">← 一覧</button><h1>ごみ箱</h1></div>
-  <p id="trashEmpty" class="sub" hidden>ごみ箱は空です。</p>
-  <div id="trashItems"></div>
-</main>
-
 <main id="goneView" hidden>
   <div class="row"><button class="toList">← 一覧</button></div>
-  <p id="goneText" class="notice"></p>
-  <button id="restore" class="primary">元に戻す</button>
+  <p class="notice">このメモは見つかりません。削除したか、Chromeのサイトデータが消去された可能性があります。</p>
 </main>
 
 <div id="stage" hidden>

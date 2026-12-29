@@ -139,11 +139,11 @@ async function render() {
   await flush();
   closeStage();
   note = null;
-  if (location.hash === '#trash') return showTrash();
   const m = location.hash.match(/^#n\/([\w-]+)\/?$/);
   if (!m) return showList();
   const n = await getNote(m[1]);
-  if (!n || n.deletedAt) return showGone(n);
+  // deletedAt は、ごみ箱があった版で削除されたメモに付いている
+  if (!n || n.deletedAt) return show('goneView');
   note = n;
   showNote();
 }
@@ -209,42 +209,6 @@ function showNote() {
   if (!note.body) $('body').focus();
 }
 
-async function showTrash() {
-  const notes = (await getNotes()).filter(n => n.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt);
-  $('trashItems').replaceChildren(...notes.map(n => {
-    const box = document.createElement('div');
-    box.className = 'notice';
-    box.style.margin = '10px 0';
-    const text = document.createElement('div');
-    text.textContent = labelOf(n);
-    const row = document.createElement('div');
-    row.className = 'row';
-    const back = document.createElement('button');
-    back.textContent = '元に戻す';
-    back.onclick = async () => { await restore(n); route(); };
-    const del = document.createElement('button');
-    del.textContent = '完全に削除';
-    del.onclick = async () => {
-      if (!confirm('このメモを完全に削除します。元に戻せません。')) return;
-      await removeNote(n.id);
-      route();
-    };
-    row.append(back, del);
-    box.append(text, row);
-    return box;
-  }));
-  $('trashEmpty').hidden = notes.length > 0;
-  show('trashView');
-}
-
-function showGone(n) {
-  $('goneText').textContent = n
-    ? 'このメモは削除済みです。'
-    : 'このメモは端末内に見つかりません。完全に削除されたか、Chromeのサイトデータが消去された可能性があります。';
-  $('restore').hidden = !n;
-  $('restore').onclick = async () => { await restore(n); route(); };
-  show('goneView');
-}
 
 // ---- 最大化(人に見せるための表示) ----
 let wakeLock = null;
@@ -286,13 +250,7 @@ $('stageClose').onclick = e => { e.stopPropagation(); closeStage(); };
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) closeStage(); });
 
 // ---- 操作 ----
-async function restore(n) {
-  delete n.deletedAt;
-  n.updatedAt = Date.now();
-  await putNote(n);
-}
 for (const b of document.querySelectorAll('.toList')) b.onclick = () => go('');
-$('openTrash').onclick = () => go('#trash');
 $('add').onclick = async () => {
   const now = Date.now();
   const n = { id: crypto.randomUUID(), body: '', color: COLORS[0][0], size: Number(localStorage.getItem(SIZE_KEY)) || DEFAULT_SIZE, createdAt: now, updatedAt: now };
@@ -303,9 +261,10 @@ $('add').onclick = async () => {
   go(`#n/${n.id}`);
 };
 $('delete').onclick = async () => {
-  note.deletedAt = Date.now();
-  dirty = true;
+  if (note.body.trim() && !confirm('このメモを削除します。元に戻せません。')) return;
   await flush();
+  await removeNote(note.id);
+  note = null;
   go('');
 };
 
