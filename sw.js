@@ -1,5 +1,5 @@
 // ファイルを変更して公開するときは、必ず VERSION を上げる(上げないと端末に届かない)
-const VERSION = 'fusen-v8';
+const VERSION = 'fusen-v9';
 const BASE = self.registration.scope;
 const FILES = ['./', 'app.js'];
 

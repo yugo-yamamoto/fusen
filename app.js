@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const BASE = new URL('./', location.href.split('#')[0]).href;
 const COLORS = [['#ffe066', '黄'], ['#a5d8ff', '青'], ['#b2f2bb', '緑'], ['#ffc9c9', '赤'], ['#e5dbff', '紫'], ['#ffffff', '白']];
-const SIZES = [14, 16, 18, 22, 26, 32, 40];   // 本文の文字の大きさ(px)
+const SIZES = [14, 16, 18, 22, 26, 32, 40, 48, 56, 64, 80];   // 本文の文字の大きさ(px)
 const DEFAULT_SIZE = 18;
 const SIZE_KEY = 'fusen-size';   // 最後に選んだ大きさ。新しいメモに使う
 const LOG_KEY = 'fusen-log';
