@@ -161,6 +161,7 @@ function route() {
 }
 async function render() {
   await flush();
+  closeStage();
   note = null;
   if (location.hash === '#trash') return showTrash();
   const m = location.hash.match(/^#n\/([\w-]+)\/?$/);
@@ -209,6 +210,7 @@ function showNote() {
     $('size').textContent = size;
     $('smaller').disabled = size === SIZES[0];
     $('larger').disabled = size === SIZES.at(-1);
+    $('maximize').disabled = !note.body.trim();
     const now = signature(note);
     if (linked === now) return;
     linked = now;
@@ -277,6 +279,61 @@ function showGone(n) {
   $('restore').onclick = async () => { await restore(n); route(); };
   show('goneView');
 }
+
+// ---- 最大化(人に見せるための表示) ----
+let wakeLock = null;
+let controlsTimer = 0;
+
+// 画面に収まる最大の文字の大きさを探す。長くて収まらないときは最小の大きさでスクロールさせる
+function fitStage() {
+  if ($('stage').hidden) return;
+  const stage = $('stage');
+  let low = 20;
+  let high = 400;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    $('stageText').style.fontSize = `${mid}px`;
+    if (stage.scrollHeight <= stage.clientHeight && stage.scrollWidth <= stage.clientWidth) low = mid;
+    else high = mid - 1;
+  }
+  $('stageText').style.fontSize = `${low}px`;
+}
+function showControls() {
+  $('stage').classList.add('controls');
+  clearTimeout(controlsTimer);
+  controlsTimer = setTimeout(() => $('stage').classList.remove('controls'), 3000);
+}
+async function openStage() {
+  flush();
+  $('stageText').textContent = note.body.trim();
+  $('stage').style.background = note.color;
+  $('stage').hidden = false;
+  fitStage();
+  showControls();
+  try {
+    await $('stage').requestFullscreen({ navigationUI: 'hide' });
+    // 端末の自動回転がオフでも横向きにする。全画面でないと使えない
+    await screen.orientation.lock('landscape');
+    log(`最大化: ${screen.orientation.type}`);
+  } catch (e) { log(`全画面または横向きにできない: ${e.message}`); }
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if ($('stage').hidden) lock.release(); else wakeLock = lock;
+  } catch (e) { log(`画面の消灯を防げない: ${e.message}`); }
+}
+function closeStage() {
+  if ($('stage').hidden) return;
+  $('stage').hidden = true;
+  if (document.fullscreenElement) document.exitFullscreen();   // 向きの固定も解除される
+  if (wakeLock) wakeLock.release();
+  wakeLock = null;
+}
+$('maximize').onclick = openStage;
+$('stage').onclick = showControls;
+$('stageClose').onclick = e => { e.stopPropagation(); closeStage(); };
+// 端末の「戻る」で全画面が終わったとき
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) closeStage(); });
+addEventListener('resize', fitStage);
 
 // ---- 操作 ----
 async function restore(n) {
